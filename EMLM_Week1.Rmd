@@ -1,0 +1,88 @@
+---
+title: "Intuition_Correlation_EMLM"
+author: "Fatma Ozdal"
+date: "2026-03-11"
+output: pdf_document
+---
+
+1) Two Different Studies
+
+"Impact of ignoring the within subject correlation
+Let us consider the examples of Chapter 2 about the estimation of within and between subject effects.
+
+In particular, we will consider 2 studies; one with paired measurements and another with independent measurements. In study I, we recruit 100 unrelated patients and we collect VAS measurements from both the left and right eye of each patient. In study II, we collect VAS measurements from the left eye of 100 patients and the right eye of another group of 100 patients. All 200 patients in study II are assumed unrelated.
+
+Let the data collected from study I and study II shown below:"
+
+```{r}
+library(mvtnorm)
+par(mfrow = c(1,2))
+set.seed(2024)
+data. <- rmvnorm(n = 100, mean = c(54, 52), sigma = cbind(c(20, 18.5), c(18.5, 20)))
+plot(data., ylim = range(data.), xlim = range(data.), xlab = "Right eye", ylab = "Left eye", main = "Study I")
+abline(a = 0, b = 1)
+set.seed(2024)
+data.un <- rmvnorm(n = 100, mean = c(54, 52), sigma = cbind(c(20, 0.05), c(0.05, 20)))
+plot(data.un, ylim = range(data.un), xlim = range(data.un), xlab = "Right eye", ylab = "Left eye", main = "Study II")
+abline(a = 0, b = 1)
+```
+
+"Within patient correlation"
+```{r}
+cov2cor(cbind(c(20, 18.5), c(18.5, 20)))
+```
+
+Study I(the linked eyes): We have 100 patients. We measure their left and right eyes. Because they belong to the same person, the eyes are highly correlated (0.925). If the right eye sees well, left eye usually does too.
+
+
+
+"Within patient correlation"
+```{r}
+cov2cor(cbind(c(20,0.05), c(0.05,20)))
+```
+
+Study II: We take the right eye of 100 people and the left eye of 100 different people. There is no correlation(0.0025). There is no relationship between measurements.
+
+
+2) The Sum (Between Subject Effects)
+
+"In the examples of Chapter 2, we considered between and within patient treatment effects. In the between patients effects, the same drug was applied on both eyes of each patient whereas in the within patients effects a different drug was applied on each eye. To estimate the between patients effect we need to consider sums of correlated random variables i.e., the sum of the left and right eye VAS data. To estimate the within patients effect we need to consider differences of correlated random variables i.e., the difference between the left and right eye VAS data.
+
+To understand the impact of ignoring the correlation in the data we will visualize the distribution of the sum of the left and right random variables and their difference in study I and study II."
+
+```{r}
+par(mfrow = c(1,2))
+sum. <- data.[, 1] + data.[, 2]
+sum.un <- data.un[, 1] + data.un[, 2]
+
+hist(sum., xlab = "Sum VAS per patient", main = "Study I", breaks = 21, xlim = range(c(sum., sum.un)))
+hist(sum.un, xlab = "Sum VAS", main = "Study II", breaks = 21, xlim = range(c(sum., sum.un)))
+```
+
+The histograms shows that the Study I (correlated) sum has a much wider spread(higher variance) than Study II. 
+
+In study I, I am likely to get extreme pairs. If a person has great vision, both eyes are high. If they have poor vision, both are low. 
+
+If I ignore this correlation, my error estimate for "between subject effect" will be  too small (underestimated).
+
+
+
+3) The Difference (within subject effects)
+
+```{r}
+par(mfrow = c(1,2))
+diff. <- data.[, 1] - data.[, 2]
+diff.un <- data.un[, 1] - data.un[, 2]
+
+hist(diff., xlab = "Difference per patient", main = "Study I", breaks = 21, xlim = range(c(diff., diff.un)))
+hist(diff.un, xlab = "Difference", main = "Study II", breaks = 21, xlim = range(c(diff., diff.un)))
+```
+
+"We observe that the variance of the sum of random variables is higher when the random variables are positively correlated than when they are independent. The variance of the difference of random variables is smaller when the random variables are positively correlated than when they are independent. This is explained by the fact that when data are positively correlated we have a higher chance of observing extreme pairs i.e., high or low VAS on both eyes than in independent VAS data. Accordingly, the differences get smaller when data are positively correlated than in independent VAS data."
+
+
+The histogram for Study I(correlated) is very narrow and skinny. The differences are small. 
+
+Because the eyes are similar, the difference between them is usually close to zero. In Study II, since the eyes come from different people, the differences can be huge (one person sees great, the other is blind). 
+
+If you ignore this correlation, you are missing out on how "stable" the data is. Your error estimate for "Within-Subject" effects will be too big (overestimated).
